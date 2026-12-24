@@ -86,20 +86,88 @@
 
         <div class="topbar-right">
           <span class="current-date" id="currentDate">—</span>
+          <button class="btn btn-dark" id="pauseTrackingBtn" type="button" aria-pressed="false">
+            <span class="btn-icon" id="pauseIcon" aria-hidden="true">||</span>
+            <span id="pauseLabel">Pause tracking</span>
+          </button>
         </div>
       </header>
 
-      <!-- View 1: Overview -->
+      <!-- Banner shown when tracking is paused -->
+      <div class="paused-banner" id="pausedBanner" hidden>
+        Tracking is paused. Click <strong>Resume tracking</strong> to continue recording clicks and scrolls.
+      </div>
+
       <main class="content">
+        <!-- View 1: Overview -->
         <section class="view-section active" id="view-overview" aria-labelledby="pageHeading">
-          <!-- Page Info Card (live in Step 1) -->
-          <div class="card">
+          <!-- KPI Summary Cards -->
+          <div class="kpi-grid">
+            <div class="card kpi-card" data-track-label="Total clicks card">
+              <span class="kpi-label">Total clicks</span>
+              <span class="kpi-value" id="kpiTotalClicks">0</span>
+              <span class="kpi-hint" id="kpiLastClick">No clicks yet</span>
+            </div>
+
+            <div class="card kpi-card" data-track-label="Scroll depth card">
+              <span class="kpi-label">Scroll depth</span>
+              <span class="kpi-value" id="kpiScrollDepth">0%</span>
+              <div class="progress-track" aria-hidden="true">
+                <div class="progress-fill" id="scrollProgressBar" style="width: 0%"></div>
+              </div>
+              <span class="kpi-hint">Furthest point reached so far</span>
+            </div>
+
+            <div class="card kpi-card" data-track-label="Time on page card">
+              <span class="kpi-label">Time on page</span>
+              <span class="kpi-value muted-value">—</span>
+              <span class="kpi-hint">Added in Step 3</span>
+            </div>
+
+            <div class="card kpi-card" data-track-label="Page status card">
+              <span class="kpi-label">Page status</span>
+              <span class="kpi-value muted-value">—</span>
+              <span class="kpi-hint">Added in Step 3</span>
+            </div>
+          </div>
+
+          <!-- Recent Activity Table (latest 8 events) -->
+          <div class="card" data-track-label="Recent activity card">
+            <div class="card-header">
+              <div>
+                <h2>Recent activity</h2>
+                <p class="muted">The latest eight events recorded in this tab.</p>
+              </div>
+              <div class="action-group">
+                <button class="btn btn-outline" type="button" data-action="export-csv">Export CSV</button>
+                <button class="btn btn-outline" type="button" data-action="clear-log">Clear</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="event-table">
+                <thead>
+                  <tr>
+                    <th>Event</th>
+                    <th>Detail</th>
+                    <th>Time</th>
+                    <th>Type</th>
+                  </tr>
+                </thead>
+                <tbody id="recentActivityBody"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" id="recentEmptyState" hidden>No events recorded yet. Try clicking or scrolling!</p>
+          </div>
+
+          <!-- Page Info Card (from Step 1) -->
+          <div class="card" data-track-label="Page info card">
             <div class="card-header">
               <div>
                 <h2>Page info</h2>
                 <p class="muted">Live details about this browser tab and session.</p>
               </div>
-              <span class="status-pill">Step 1 Ready</span>
+              <span class="status-pill" id="trackingStatusPill">Tracking</span>
             </div>
 
             <div class="info-grid">
@@ -118,50 +186,91 @@
             </div>
           </div>
 
-          <!-- Placeholder KPI Cards (will come alive in Steps 2 & 3) -->
-          <div class="kpi-grid">
-            <div class="card kpi-card">
-              <span class="kpi-label">Total clicks</span>
-              <span class="kpi-value muted-value">—</span>
-              <span class="kpi-hint">Added in Step 2</span>
-            </div>
-            <div class="card kpi-card">
-              <span class="kpi-label">Scroll depth</span>
-              <span class="kpi-value muted-value">—</span>
-              <span class="kpi-hint">Added in Step 2</span>
-            </div>
-            <div class="card kpi-card">
-              <span class="kpi-label">Time on page</span>
-              <span class="kpi-value muted-value">—</span>
-              <span class="kpi-hint">Added in Step 3</span>
-            </div>
-            <div class="card kpi-card">
-              <span class="kpi-label">Page status</span>
-              <span class="kpi-value muted-value">—</span>
-              <span class="kpi-hint">Added in Step 3</span>
-            </div>
-          </div>
-
-          <!-- Placeholders for upcoming Overview panels -->
+          <!-- Placeholders for upcoming Overview panels (Step 6) -->
           <div class="two-col-grid">
-            <div class="card placeholder-card">
+            <div class="card placeholder-card" data-track-label="Activity timeline card">
               <h2>Activity timeline</h2>
               <p class="muted">Stacked chart of clicks, scrolls, and page events (Step 6).</p>
             </div>
-            <div class="card placeholder-card">
+            <div class="card placeholder-card" data-track-label="Most clicked card">
               <h2>Most clicked</h2>
               <p class="muted">Top elements clicked during this session (Step 6).</p>
             </div>
           </div>
+
+          <!-- Extra clean section so users can easily test scrolling -->
+          <div class="card" data-track-label="How tracking works card">
+            <h2>How this session works</h2>
+            <p class="muted">
+              Every click, meaningful scroll milestone, and page event is saved in this browser tab's
+              <code>sessionStorage</code>. Refreshing keeps your session history; closing the tab clears it.
+            </p>
+            <div class="guide-grid">
+              <div class="guide-item">
+                <strong>Click tracking</strong>
+                <p class="muted">Click any button, link, or card on this page to see it appear in the log immediately.</p>
+              </div>
+              <div class="guide-item">
+                <strong>Scroll depth</strong>
+                <p class="muted">Scroll down toward the bottom of this page to watch the furthest scroll percentage climb.</p>
+              </div>
+              <div class="guide-item">
+                <strong>Private by design</strong>
+                <p class="muted">No cookies, no analytics SDK, and no backend requests. Export your own log as CSV anytime.</p>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <!-- View 2: Activity Log -->
+        <!-- View 2: Full Activity Log -->
         <section class="view-section" id="view-log" hidden>
-          <div class="card placeholder-card">
-            <h2>No events recorded yet</h2>
-            <p class="muted">
-              Click tracking, scroll depth, search, category filters, Export CSV, Clear, and Pause/Resume tracking will be added in Step 2.
-            </p>
+          <div class="card">
+            <!-- Toolbar: filter pills, search box, Export CSV, Clear -->
+            <div class="log-toolbar">
+              <div class="filter-pills" role="group" aria-label="Filter events by type">
+                <button class="pill active" type="button" data-filter="all">
+                  All <span id="countAll">0</span>
+                </button>
+                <button class="pill" type="button" data-filter="click">
+                  Clicks <span id="countClicks">0</span>
+                </button>
+                <button class="pill" type="button" data-filter="scroll">
+                  Scrolls <span id="countScrolls">0</span>
+                </button>
+                <button class="pill" type="button" data-filter="page">
+                  Page events <span id="countPage">0</span>
+                </button>
+              </div>
+
+              <div class="toolbar-right">
+                <input
+                  type="search"
+                  id="searchEventsInput"
+                  class="search-input"
+                  placeholder="Search events"
+                  aria-label="Search events"
+                />
+                <div class="action-group">
+                  <button class="btn btn-outline" type="button" data-action="export-csv">Export CSV</button>
+                  <button class="btn btn-outline" type="button" data-action="clear-log">Clear</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="event-table">
+                <thead>
+                  <tr>
+                    <th>Event</th>
+                    <th>Detail</th>
+                    <th>Time</th>
+                    <th>Type</th>
+                  </tr>
+                </thead>
+                <tbody id="fullLogBody"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" id="fullLogEmptyState" hidden>No matching events found.</p>
           </div>
         </section>
 
@@ -170,7 +279,7 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2>Page & session details</h2>
+                <h2>Page &amp; session details</h2>
                 <p class="muted">Loaded directly from your browser without external requests.</p>
               </div>
             </div>
@@ -193,7 +302,7 @@
                 <dd class="muted">Added in Step 4</dd>
               </div>
               <div class="details-row">
-                <dt>Browser & device</dt>
+                <dt>Browser &amp; device</dt>
                 <dd class="muted">Added in Step 4</dd>
               </div>
               <div class="details-row">
@@ -201,7 +310,7 @@
                 <dd class="muted">Added in Step 4</dd>
               </div>
               <div class="details-row">
-                <dt>Location (latitude & longitude)</dt>
+                <dt>Location (latitude &amp; longitude)</dt>
                 <dd class="muted">Opt-in only — added in Step 5</dd>
               </div>
             </dl>

@@ -1,5 +1,5 @@
 /* =====================================================================
-   ClickTrail Styles — Step 1 (Core Shell & Page Info)
+   ClickTrail Styles — Step 2 (Tracking, Activity Log, Controls)
    Colors are stored in CSS variables so adding a dark theme later
    on the feat/theme branch is quick and clean.
    ===================================================================== */
@@ -14,12 +14,21 @@
 
   --page-bg: #f4f7f6;
   --surface: #ffffff;
+  --surface-subtle: #f8fbfa;
   --border: #dfe7e5;
 
   --text-main: #132526;
   --text-muted: #58706e;
   --accent: #0d9488;
   --accent-soft: #e6f6f4;
+  --amber: #d97706;
+  --amber-soft: #fef3c7;
+  --blue: #2563eb;
+  --blue-soft: #e0edff;
+  --green: #059669;
+  --green-soft: #d1fae5;
+  --dark-btn: #132526;
+  --dark-btn-text: #ffffff;
 
   --shadow-sm: 0 1px 2px rgba(15, 61, 62, 0.05);
   --radius: 14px;
@@ -39,6 +48,14 @@ body {
   background-color: var(--page-bg);
   color: var(--text-main);
   line-height: 1.5;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.88em;
+  background-color: var(--page-bg);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 
 /* Main two-column layout: sidebar on left, content on right */
@@ -177,16 +194,23 @@ body {
 
 .topbar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 28px 32px 20px;
+  padding: 26px 32px 18px;
 }
 
 .topbar-left {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
 }
 
 .menu-toggle {
@@ -226,11 +250,20 @@ h2 {
   color: var(--text-muted);
   font-size: 0.9rem;
   white-space: nowrap;
-  padding-top: 8px;
+}
+
+.paused-banner {
+  margin: 0 32px 16px;
+  padding: 11px 16px;
+  border-radius: 10px;
+  background-color: var(--amber-soft);
+  color: #92400e;
+  font-size: 0.9rem;
+  border: 1px solid #fcd34d;
 }
 
 .content {
-  padding: 0 32px 36px;
+  padding: 0 32px 48px;
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -244,6 +277,57 @@ h2 {
 
 .view-section[hidden] {
   display: none;
+}
+
+/* ================= Buttons ================= */
+.btn {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn:hover {
+  opacity: 0.9;
+}
+
+.btn-dark {
+  background-color: var(--dark-btn);
+  color: var(--dark-btn-text);
+  border: 1px solid var(--dark-btn);
+}
+
+.btn-dark.is-paused {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn-outline {
+  background-color: var(--surface);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+}
+
+.btn-outline:hover {
+  background-color: var(--surface-subtle);
+}
+
+.btn-icon {
+  font-size: 0.78rem;
+  letter-spacing: -0.05em;
+}
+
+.action-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 /* ================= Cards & Grids ================= */
@@ -277,6 +361,11 @@ h2 {
   padding: 4px 10px;
   border-radius: 999px;
   white-space: nowrap;
+}
+
+.status-pill.paused {
+  background-color: var(--amber-soft);
+  color: var(--amber);
 }
 
 .info-grid {
@@ -319,7 +408,7 @@ h2 {
 .kpi-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .kpi-label {
@@ -328,9 +417,10 @@ h2 {
 }
 
 .kpi-value {
-  font-size: 1.9rem;
+  font-size: 2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.1;
 }
 
 .muted-value {
@@ -338,8 +428,23 @@ h2 {
 }
 
 .kpi-hint {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
+}
+
+.progress-track {
+  width: 100%;
+  height: 6px;
+  background-color: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: var(--amber);
+  border-radius: 999px;
+  transition: width 0.2s ease;
 }
 
 .two-col-grid {
@@ -354,6 +459,177 @@ h2 {
   flex-direction: column;
   justify-content: center;
   border-style: dashed;
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.guide-item {
+  padding: 16px;
+  border-radius: 10px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.guide-item strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.94rem;
+}
+
+/* ================= Activity Log Toolbar ================= */
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill {
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-main);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pill span {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.pill.active {
+  background-color: var(--dark-btn);
+  border-color: var(--dark-btn);
+  color: var(--dark-btn-text);
+}
+
+.pill.active span {
+  color: #cbd5e1;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.search-input {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--surface);
+  color: var(--text-main);
+  min-width: 210px;
+}
+
+.search-input:focus {
+  outline: 2px solid var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* ================= Event Table ================= */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.event-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.event-table th {
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.event-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.event-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.event-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.event-detail {
+  color: var(--text-muted);
+}
+
+.event-time {
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.type-click {
+  background-color: var(--blue-soft);
+  color: var(--blue);
+}
+
+.type-scroll {
+  background-color: var(--amber-soft);
+  color: var(--amber);
+}
+
+.type-page {
+  background-color: var(--green-soft);
+  color: var(--green);
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 28px 12px;
+  margin: 0;
+  font-size: 0.92rem;
 }
 
 /* Visitor details key-value rows */
@@ -396,7 +672,8 @@ h2 {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .two-col-grid {
+  .two-col-grid,
+  .guide-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -425,18 +702,32 @@ h2 {
   .topbar {
     padding: 20px 18px 16px;
     flex-direction: column;
+    align-items: flex-start;
   }
 
-  .current-date {
-    padding-top: 0;
+  .topbar-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .paused-banner {
+    margin: 0 18px 16px;
   }
 
   .content {
-    padding: 0 18px 28px;
+    padding: 0 18px 36px;
   }
 
   .kpi-grid {
     grid-template-columns: 1fr;
+  }
+
+  .card-header {
+    flex-direction: column;
+  }
+
+  .search-input {
+    width: 100%;
   }
 
   .details-row {
