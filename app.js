@@ -9,7 +9,9 @@ const STORAGE_KEYS = {
   sessionStart: "clicktrail_session_start",
   events: "clicktrail_events",
   maxScroll: "clicktrail_max_scroll",
-  isPaused: "clicktrail_is_paused"
+  isPaused: "clicktrail_is_paused",
+  activeSeconds: "clicktrail_active_seconds",
+  tabLeaves: "clicktrail_tab_leaves"
 };
 
 // Titles and subtitles shown in the header for each sidebar tab
@@ -39,6 +41,9 @@ const TYPE_LABELS = {
 let events = [];
 let maxScrollDepth = 0;
 let isPaused = false;
+let activeSeconds = 0;
+let tabLeaves = 0;
+let hiddenAt = null;
 let activeFilter = "all";
 let searchQuery = "";
 let lastLoggedScrollDepth = 0;
@@ -62,12 +67,21 @@ function loadState() {
 
   // Load paused/active state
   isPaused = sessionStorage.getItem(STORAGE_KEYS.isPaused) === "true";
+
+  // Load saved active time on page (in whole seconds) and tab-leave count
+  const savedSeconds = Number(sessionStorage.getItem(STORAGE_KEYS.activeSeconds));
+  activeSeconds = Number.isFinite(savedSeconds) && savedSeconds >= 0 ? Math.floor(savedSeconds) : 0;
+
+  const savedLeaves = Number(sessionStorage.getItem(STORAGE_KEYS.tabLeaves));
+  tabLeaves = Number.isFinite(savedLeaves) && savedLeaves >= 0 ? Math.floor(savedLeaves) : 0;
 }
 
 function saveState() {
   sessionStorage.setItem(STORAGE_KEYS.events, JSON.stringify(events));
   sessionStorage.setItem(STORAGE_KEYS.maxScroll, String(maxScrollDepth));
   sessionStorage.setItem(STORAGE_KEYS.isPaused, String(isPaused));
+  sessionStorage.setItem(STORAGE_KEYS.activeSeconds, String(activeSeconds));
+  sessionStorage.setItem(STORAGE_KEYS.tabLeaves, String(tabLeaves));
 }
 
 // Get (or create) the session start timestamp stored in sessionStorage
@@ -88,6 +102,33 @@ function formatTime(isoString) {
     minute: "2-digit",
     second: "2-digit"
   });
+}
+
+// Format seconds into MM:SS (or H:MM:SS after 1 hour)
+function formatDuration(totalSeconds) {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+
+  if (hours > 0) {
+    return `${hours}:${pad(minutes)}:${pad(seconds)}`;
+  }
+  return `${pad(minutes)}:${pad(seconds)}`;
+}
+
+// Human-friendly phrase for how long the user was away from the tab
+function formatAwayDuration(seconds) {
+  if (seconds < 1) return "less than a second";
+  if (seconds === 1) return "1 second";
+  if (seconds < 60) return `${seconds} seconds`;
+
+  const mins = Math.floor(seconds / 60);
+  const rem = seconds % 60;
+  const minLabel = mins === 1 ? "1 minute" : `${mins} minutes`;
+  if (rem === 0) return minLabel;
+  return `${minLabel} ${rem}s`;
 }
 
 // Build a clean, readable description of whichever element the user clicked
@@ -199,6 +240,41 @@ function handleScroll() {
   }, 150);
 }
 
+// ----------------- Active Time & Tab Visibility -----------------
+
+// Tick once per second: add 1 second only while the tab is visible and not paused
+function handleActiveTimerTick() {
+  if (document.visibilityState === "visible" && !isPaused) {
+    activeSeconds += 1;
+    sessionStorage.setItem(STORAGE_KEYS.activeSeconds, String(activeSeconds));
+    renderActiveTime();
+  }
+}
+
+// React when the user switches to another tab/app or comes back
+function handleVisibilityChange() {
+  if (document.visibilityState === "hidden") {
+    hiddenAt = Date.now();
+    if (!isPaused) {
+      tabLeaves += 1;
+      recordEvent("page", "Tab away", "Switched away from this tab");
+    } else {
+      renderPageStatus();
+    }
+    return;
+  }
+
+  // User came back to this tab
+  const awaySeconds = hiddenAt ? Math.round((Date.now() - hiddenAt) / 1000) : 0;
+  hiddenAt = null;
+
+  if (!isPaused) {
+    recordEvent("page", "Tab active", `Back after ${formatAwayDuration(awaySeconds)}`);
+  } else {
+    renderPageStatus();
+  }
+}
+
 // ----------------- Actions: Pause, Clear, Export CSV -----------------
 
 function togglePauseTracking() {
@@ -213,7 +289,7 @@ function togglePauseTracking() {
 }
 
 function clearActivityLog() {
-  if (events.length === 0 && maxScrollDepth === 0) return;
+  if (events.length === 0 && maxScrollDepth === 0 && activeSeconds === 0 && tabLeaves === 0) return;
 
   const confirmed = window.confirm("Clear all recorded activity for this tab?");
   if (!confirmed) return;
@@ -221,6 +297,9 @@ function clearActivityLog() {
   events = [];
   maxScrollDepth = 0;
   lastLoggedScrollDepth = 0;
+  activeSeconds = 0;
+  tabLeaves = 0;
+  hiddenAt = null;
   saveState();
   renderAll();
 }
@@ -312,6 +391,44 @@ function renderPauseState() {
   }
 }
 
+function renderActiveTime() {
+  const timeEl = document.getElementById("kpiTimeOnPage");
+  const hintEl = document.getElementById("kpiTimeHint");
+  if (timeEl) timeEl.textContent = formatDuration(activeSeconds);
+  if (hintEl) {
+    hintEl.textContent = isPaused
+      ? "Timer paused while tracking is paused"
+      : "Counted while this tab is visible";
+  }
+}
+
+function renderPageStatus() {
+  const dot = document.getElementById("statusDot");
+  const text = document.getElementById("statusText");
+  const leavesEl = document.getElementById("kpiTabLeaves");
+
+  const isHidden = document.visibilityState === "hidden";
+
+  if (dot && text) {
+    dot.classList.remove("is-active", "is-away", "is-paused");
+    if (isPaused) {
+      dot.classList.add("is-paused");
+      text.textContent = "Paused";
+    } else if (isHidden) {
+      dot.classList.add("is-away");
+      text.textContent = "Away";
+    } else {
+      dot.classList.add("is-active");
+      text.textContent = "Active";
+    }
+  }
+
+  if (leavesEl) {
+    const noun = tabLeaves === 1 ? "time" : "times";
+    leavesEl.textContent = `You have left this tab ${tabLeaves} ${noun}`;
+  }
+}
+
 function renderSummary() {
   const clickEvents = events.filter((e) => e.type === "click");
   const scrollEvents = events.filter((e) => e.type === "scroll");
@@ -332,6 +449,9 @@ function renderSummary() {
 
   document.getElementById("kpiScrollDepth").textContent = `${maxScrollDepth}%`;
   document.getElementById("scrollProgressBar").style.width = `${maxScrollDepth}%`;
+
+  renderActiveTime();
+  renderPageStatus();
 }
 
 // Create a table row safely using textContent (avoids HTML injection issues)
@@ -488,9 +608,13 @@ function init() {
   document.getElementById("menuToggle").addEventListener("click", openMobileSidebar);
   document.getElementById("sidebarBackdrop").addEventListener("click", closeMobileSidebar);
 
-  // Global click and scroll trackers
+  // Global click, scroll, and tab visibility trackers
   document.addEventListener("click", handleDocumentClick);
   window.addEventListener("scroll", handleScroll, { passive: true });
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+
+  // Run the active-time timer once every second
+  setInterval(handleActiveTimerTick, 1000);
 }
 
 document.addEventListener("DOMContentLoaded", init);

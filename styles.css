@@ -423,6 +423,36 @@ h2 {
   line-height: 1.1;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.status-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  background-color: var(--green);
+}
+
+.status-dot.is-active {
+  background-color: var(--green);
+}
+
+.status-dot.is-away {
+  background-color: var(--amber);
+}
+
+.status-dot.is-paused {
+  background-color: #9cb0ae;
+}
+
 .muted-value {
   color: #9cb0ae;
 }

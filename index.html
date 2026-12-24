@@ -120,14 +120,17 @@
 
             <div class="card kpi-card" data-track-label="Time on page card">
               <span class="kpi-label">Time on page</span>
-              <span class="kpi-value muted-value">—</span>
-              <span class="kpi-hint">Added in Step 3</span>
+              <span class="kpi-value tabular-nums" id="kpiTimeOnPage">00:00</span>
+              <span class="kpi-hint" id="kpiTimeHint">Counted while this tab is visible</span>
             </div>
 
             <div class="card kpi-card" data-track-label="Page status card">
               <span class="kpi-label">Page status</span>
-              <span class="kpi-value muted-value">—</span>
-              <span class="kpi-hint">Added in Step 3</span>
+              <span class="kpi-value status-value" id="kpiPageStatus">
+                <span class="status-dot is-active" id="statusDot" aria-hidden="true"></span>
+                <span id="statusText">Active</span>
+              </span>
+              <span class="kpi-hint" id="kpiTabLeaves">You have left this tab 0 times</span>
             </div>
           </div>
 

@@ -10,7 +10,7 @@ A privacy-first visitor activity tracker built with plain **HTML**, **CSS**, and
 
 - [x] **Step 1:** Core dashboard shell, navigation, and live Page Info
 - [x] **Step 2:** Click tracking, scroll depth, event log, filters, search, CSV export, clear & pause
-- [ ] **Step 3:** Active time on page & tab visibility status
+- [x] **Step 3:** Active time on page & tab visibility status
 - [ ] **Step 4:** Visitor details (screen size, browser, device, time zone)
 - [ ] **Step 5:** Opt-in location (latitude & longitude only)
 - [ ] **Step 6:** Activity timeline chart & most clicked list
