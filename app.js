@@ -150,8 +150,11 @@ function recordEvent(type, name, detail, options = {}) {
 
 // Track clicks anywhere on the page
 function handleDocumentClick(event) {
-  // Ignore the pause/resume button click itself so pausing logs cleanly once
-  if (event.target instanceof Element && event.target.closest("#pauseTrackingBtn")) {
+  // Ignore pause/clear buttons so pausing or clearing leaves the log clean
+  if (
+    event.target instanceof Element &&
+    (event.target.closest("#pauseTrackingBtn") || event.target.closest('[data-action="clear-log"]'))
+  ) {
     return;
   }
   const detail = describeClickTarget(event.target);
