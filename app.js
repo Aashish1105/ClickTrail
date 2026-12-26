@@ -1,5 +1,5 @@
 // =====================================================================
-// ClickTrail — Step 2: Click Tracking, Scroll Depth & Activity Log
+// ClickTrail — Step 4: Visitor Details (Screen, Browser, Device, Time Zone)
 // Everything stays in this browser tab using sessionStorage.
 // No backend or external services are used.
 // =====================================================================
@@ -334,6 +334,106 @@ function exportCsv() {
   URL.revokeObjectURL(url);
 }
 
+// ----------------- Visitor Details Detection -----------------
+
+// Detect the browser name (and major version when available) from the user agent.
+// Order matters because Edge and Opera also include "Chrome" in their user agent string.
+function detectBrowser() {
+  const ua = navigator.userAgent || "";
+
+  const rules = [
+    { name: "Edge", pattern: /Edg\/(\d+)/ },
+    { name: "Opera", pattern: /OPR\/(\d+)/ },
+    { name: "Samsung Internet", pattern: /SamsungBrowser\/(\d+)/ },
+    { name: "Firefox", pattern: /Firefox\/(\d+)/ },
+    { name: "Chrome", pattern: /(?:Chrome|CriOS)\/(\d+)/ },
+    { name: "Safari", pattern: /Version\/(\d+).*Safari/ }
+  ];
+
+  for (const rule of rules) {
+    const match = ua.match(rule.pattern);
+    if (match) {
+      return `${rule.name} ${match[1]}`;
+    }
+  }
+
+  return "Unknown browser";
+}
+
+// Detect the operating system using userAgentData first, then userAgent fallback
+function detectOS() {
+  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || "";
+  const ua = navigator.userAgent || "";
+  const source = `${platform} ${ua}`;
+
+  if (/android/i.test(source)) return "Android";
+  if (/iphone|ipad|ipod/i.test(source)) return "iOS";
+  if (/cros/i.test(source)) return "Chrome OS";
+  if (/win/i.test(source)) return "Windows";
+  if (/mac/i.test(source)) return "macOS";
+  if (/linux/i.test(source)) return "Linux";
+
+  return "Unknown OS";
+}
+
+// Detect whether the visitor is on a desktop, tablet, or mobile device
+function detectDeviceType() {
+  const ua = navigator.userAgent || "";
+
+  if (/ipad|tablet/i.test(ua)) return "Tablet";
+  if ((navigator.userAgentData && navigator.userAgentData.mobile) || /mobi|android|iphone|ipod/i.test(ua)) {
+    return "Mobile";
+  }
+
+  return "Desktop";
+}
+
+// Read the browser's time zone without calling any external service
+function getTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Unavailable";
+  } catch {
+    return "Unavailable";
+  }
+}
+
+// Update only the live viewport size (called on load and whenever the window is resized)
+function renderViewportSize() {
+  const viewportEl = document.getElementById("detailViewportSize");
+  if (viewportEl) {
+    viewportEl.textContent = `${window.innerWidth} × ${window.innerHeight}`;
+  }
+}
+
+// Fill in Visitor Snapshot (Overview) and full Visitor Details view
+function renderVisitorDetails() {
+  const screenSize = `${window.screen.width} × ${window.screen.height}`;
+  const browser = detectBrowser();
+  const device = `${detectDeviceType()}, ${detectOS()}`;
+  const timeZone = getTimeZone();
+  const language = navigator.language || "Unavailable";
+
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+
+  // Overview snapshot card
+  setText("snapScreenSize", screenSize);
+  setText("snapBrowser", browser);
+  setText("snapDevice", device);
+  setText("snapTimeZone", timeZone);
+
+  // Full Visitor Details view
+  setText("detailScreenSize", screenSize);
+  setText("detailBrowser", browser);
+  setText("detailDevice", device);
+  setText("detailTimeZone", timeZone);
+  setText("detailLanguage", language);
+
+  renderViewportSize();
+}
+
 // ----------------- Rendering -----------------
 
 function renderCurrentDate() {
@@ -559,6 +659,7 @@ function init() {
   loadState();
   renderCurrentDate();
   renderPageInfo();
+  renderVisitorDetails();
 
   // Log a page event when the tab opens or refreshes (if not paused)
   if (!isPaused) {
@@ -608,9 +709,16 @@ function init() {
   document.getElementById("menuToggle").addEventListener("click", openMobileSidebar);
   document.getElementById("sidebarBackdrop").addEventListener("click", closeMobileSidebar);
 
-  // Global click, scroll, and tab visibility trackers
+  // Shortcut button on Visitor Snapshot card
+  const seeAllVisitorBtn = document.getElementById("seeAllVisitorBtn");
+  if (seeAllVisitorBtn) {
+    seeAllVisitorBtn.addEventListener("click", () => switchView("visitor"));
+  }
+
+  // Global click, scroll, resize, and tab visibility trackers
   document.addEventListener("click", handleDocumentClick);
   window.addEventListener("scroll", handleScroll, { passive: true });
+  window.addEventListener("resize", renderViewportSize);
   document.addEventListener("visibilitychange", handleVisibilityChange);
 
   // Run the active-time timer once every second

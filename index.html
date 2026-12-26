@@ -163,29 +163,67 @@
             <p class="empty-state" id="recentEmptyState" hidden>No events recorded yet. Try clicking or scrolling!</p>
           </div>
 
-          <!-- Page Info Card (from Step 1) -->
-          <div class="card" data-track-label="Page info card">
-            <div class="card-header">
-              <div>
-                <h2>Page info</h2>
-                <p class="muted">Live details about this browser tab and session.</p>
+          <!-- Page Info & Visitor Snapshot Cards -->
+          <div class="two-col-grid two-col-equal">
+            <div class="card" data-track-label="Page info card">
+              <div class="card-header">
+                <div>
+                  <h2>Page info</h2>
+                  <p class="muted">Live details about this browser tab and session.</p>
+                </div>
+                <span class="status-pill" id="trackingStatusPill">Tracking</span>
               </div>
-              <span class="status-pill" id="trackingStatusPill">Tracking</span>
+
+              <div class="info-grid info-grid-stacked">
+                <div class="info-item">
+                  <span class="info-label">Page title</span>
+                  <span class="info-value" id="overviewPageTitle">—</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Current page URL</span>
+                  <span class="info-value mono" id="overviewPageUrl">—</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Session started</span>
+                  <span class="info-value" id="overviewSessionStart">—</span>
+                </div>
+              </div>
             </div>
 
-            <div class="info-grid">
-              <div class="info-item">
-                <span class="info-label">Page title</span>
-                <span class="info-value" id="overviewPageTitle">—</span>
+            <div class="card snapshot-card" data-track-label="Visitor snapshot card">
+              <div class="card-header">
+                <div>
+                  <h2>Visitor snapshot</h2>
+                  <p class="muted">This browser and device.</p>
+                </div>
               </div>
-              <div class="info-item">
-                <span class="info-label">Current page URL</span>
-                <span class="info-value mono" id="overviewPageUrl">—</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">Session started</span>
-                <span class="info-value" id="overviewSessionStart">—</span>
-              </div>
+
+              <dl class="snapshot-list">
+                <div class="snapshot-row">
+                  <dt>Screen</dt>
+                  <dd class="tabular-nums" id="snapScreenSize">—</dd>
+                </div>
+                <div class="snapshot-row">
+                  <dt>Browser</dt>
+                  <dd id="snapBrowser">—</dd>
+                </div>
+                <div class="snapshot-row">
+                  <dt>Device</dt>
+                  <dd id="snapDevice">—</dd>
+                </div>
+                <div class="snapshot-row">
+                  <dt>Time zone</dt>
+                  <dd id="snapTimeZone">—</dd>
+                </div>
+                <div class="snapshot-row">
+                  <dt>Location</dt>
+                  <dd class="muted">Not shared</dd>
+                </div>
+              </dl>
+
+              <button class="btn btn-outline btn-block" id="seeAllVisitorBtn" type="button">
+                See all visitor details
+              </button>
             </div>
           </div>
 
@@ -302,19 +340,31 @@
               </div>
               <div class="details-row">
                 <dt>Screen size</dt>
-                <dd class="muted">Added in Step 4</dd>
+                <dd class="tabular-nums" id="detailScreenSize">—</dd>
               </div>
               <div class="details-row">
-                <dt>Browser &amp; device</dt>
-                <dd class="muted">Added in Step 4</dd>
+                <dt>Viewport size (updates on resize)</dt>
+                <dd class="tabular-nums" id="detailViewportSize">—</dd>
+              </div>
+              <div class="details-row">
+                <dt>Browser</dt>
+                <dd id="detailBrowser">—</dd>
+              </div>
+              <div class="details-row">
+                <dt>Device &amp; OS</dt>
+                <dd id="detailDevice">—</dd>
               </div>
               <div class="details-row">
                 <dt>Time zone</dt>
-                <dd class="muted">Added in Step 4</dd>
+                <dd id="detailTimeZone">—</dd>
+              </div>
+              <div class="details-row">
+                <dt>Language</dt>
+                <dd id="detailLanguage">—</dd>
               </div>
               <div class="details-row">
                 <dt>Location (latitude &amp; longitude)</dt>
-                <dd class="muted">Opt-in only — added in Step 5</dd>
+                <dd class="muted">Not shared — opt-in added in Step 5</dd>
               </div>
             </dl>
           </div>

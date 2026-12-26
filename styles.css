@@ -319,6 +319,12 @@ h2 {
   background-color: var(--surface-subtle);
 }
 
+.btn-block {
+  width: 100%;
+  justify-content: center;
+  margin-top: 16px;
+}
+
 .btn-icon {
   font-size: 0.78rem;
   letter-spacing: -0.05em;
@@ -372,6 +378,11 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
+}
+
+.info-grid-stacked {
+  grid-template-columns: 1fr;
+  gap: 12px;
 }
 
 .info-item {
@@ -481,6 +492,52 @@ h2 {
   display: grid;
   grid-template-columns: 1.45fr 1fr;
   gap: 16px;
+}
+
+.two-col-equal {
+  grid-template-columns: 1fr 1fr;
+}
+
+.snapshot-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.snapshot-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.snapshot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.snapshot-row:last-child {
+  border-bottom: 0;
+}
+
+.snapshot-row dt {
+  color: var(--text-muted);
+}
+
+.snapshot-row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.snapshot-row dd.muted {
+  margin: 0;
+  font-weight: 500;
 }
 
 .placeholder-card {
