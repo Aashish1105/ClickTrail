@@ -1,10 +1,12 @@
 /* =====================================================================
-   ClickTrail Styles — Step 2 (Tracking, Activity Log, Controls)
-   Colors are stored in CSS variables so adding a dark theme later
-   on the feat/theme branch is quick and clean.
+   ClickTrail Styles — Step 7 (Light & Dark Theme on feat/theme)
+   All colors are defined with CSS variables so switching themes only
+   updates [data-theme="dark"] variables below.
    ===================================================================== */
 
 :root {
+  color-scheme: light;
+
   --sidebar-bg: #0f3d3e;
   --sidebar-text: #d7ebe9;
   --sidebar-muted: #98bdbc;
@@ -29,10 +31,55 @@
   --green-soft: #d1fae5;
   --dark-btn: #132526;
   --dark-btn-text: #ffffff;
+  --pill-active-count: #cbd5e1;
+
+  --paused-text: #92400e;
+  --paused-border: #fcd34d;
+  --error-text: #b45309;
+  --muted-dot: #9cb0ae;
+  --chart-grid: rgba(15, 61, 62, 0.06);
 
   --shadow-sm: 0 1px 2px rgba(15, 61, 62, 0.05);
   --radius: 14px;
   --sidebar-width: 248px;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --sidebar-bg: #081c1d;
+  --sidebar-text: #c7dfdd;
+  --sidebar-muted: #7fa3a1;
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+  --sidebar-active-bg: #122325;
+  --sidebar-active-text: #5eead4;
+
+  --page-bg: #0b1516;
+  --surface: #122022;
+  --surface-subtle: #16282b;
+  --border: #23383b;
+
+  --text-main: #e6f0ef;
+  --text-muted: #93aba9;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.16);
+  --amber: #fbbf24;
+  --amber-soft: rgba(251, 191, 36, 0.16);
+  --blue: #60a5fa;
+  --blue-soft: rgba(96, 165, 250, 0.16);
+  --green: #34d399;
+  --green-soft: rgba(52, 211, 153, 0.16);
+  --dark-btn: #2dd4bf;
+  --dark-btn-text: #0b1516;
+  --pill-active-count: #134e4a;
+
+  --paused-text: #fde68a;
+  --paused-border: rgba(251, 191, 36, 0.4);
+  --error-text: #fcd34d;
+  --muted-dot: #6b8583;
+  --chart-grid: rgba(255, 255, 255, 0.07);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 /* Basic reset so spacing behaves consistently in every browser */
@@ -48,6 +95,7 @@ body {
   background-color: var(--page-bg);
   color: var(--text-main);
   line-height: 1.5;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 code {
@@ -257,9 +305,9 @@ h2 {
   padding: 11px 16px;
   border-radius: 10px;
   background-color: var(--amber-soft);
-  color: #92400e;
+  color: var(--paused-text);
   font-size: 0.9rem;
-  border: 1px solid #fcd34d;
+  border: 1px solid var(--paused-border);
 }
 
 .content {
@@ -356,7 +404,39 @@ h2 {
 }
 
 .location-note.is-error {
-  color: #b45309;
+  color: var(--error-text);
+}
+
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-main);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.icon-btn:hover {
+  background-color: var(--surface-subtle);
+}
+
+/* Show moon icon in light mode and sun icon in dark mode */
+.icon-btn .icon-sun {
+  display: none;
+}
+
+[data-theme="dark"] .icon-btn .icon-moon {
+  display: none;
+}
+
+[data-theme="dark"] .icon-btn .icon-sun {
+  display: block;
 }
 
 .btn-icon {
@@ -495,11 +575,11 @@ h2 {
 }
 
 .status-dot.is-paused {
-  background-color: #9cb0ae;
+  background-color: var(--muted-dot);
 }
 
 .muted-value {
-  color: #9cb0ae;
+  color: var(--muted-dot);
 }
 
 .kpi-hint {
@@ -681,8 +761,8 @@ h2 {
     to top,
     transparent,
     transparent 44px,
-    rgba(15, 61, 62, 0.05) 44px,
-    rgba(15, 61, 62, 0.05) 45px
+    var(--chart-grid) 44px,
+    var(--chart-grid) 45px
   );
 }
 
@@ -841,7 +921,7 @@ h2 {
 }
 
 .pill.active span {
-  color: #cbd5e1;
+  color: var(--pill-active-count);
 }
 
 .toolbar-right {
