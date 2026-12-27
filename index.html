@@ -217,7 +217,7 @@
                 </div>
                 <div class="snapshot-row">
                   <dt>Location</dt>
-                  <dd class="muted">Not shared</dd>
+                  <dd class="tabular-nums" id="snapLocation">Not shared</dd>
                 </div>
               </dl>
 
@@ -364,7 +364,18 @@
               </div>
               <div class="details-row">
                 <dt>Location (latitude &amp; longitude)</dt>
-                <dd class="muted">Not shared — opt-in added in Step 5</dd>
+                <dd class="location-cell">
+                  <span class="tabular-nums" id="detailLocation">Not shared</span>
+                  <div class="location-actions">
+                    <button class="btn btn-outline btn-sm" id="allowLocationBtn" type="button">
+                      Allow Location
+                    </button>
+                    <button class="btn btn-outline btn-sm" id="clearLocationBtn" type="button" hidden>
+                      Clear location
+                    </button>
+                  </div>
+                  <span class="location-note" id="locationMessage" hidden></span>
+                </dd>
               </div>
             </dl>
           </div>

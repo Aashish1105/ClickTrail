@@ -1,5 +1,5 @@
 // =====================================================================
-// ClickTrail — Step 4: Visitor Details (Screen, Browser, Device, Time Zone)
+// ClickTrail — Step 5: Opt-in Location (Latitude & Longitude Only)
 // Everything stays in this browser tab using sessionStorage.
 // No backend or external services are used.
 // =====================================================================
@@ -11,7 +11,8 @@ const STORAGE_KEYS = {
   maxScroll: "clicktrail_max_scroll",
   isPaused: "clicktrail_is_paused",
   activeSeconds: "clicktrail_active_seconds",
-  tabLeaves: "clicktrail_tab_leaves"
+  tabLeaves: "clicktrail_tab_leaves",
+  location: "clicktrail_location"
 };
 
 // Titles and subtitles shown in the header for each sidebar tab
@@ -44,6 +45,9 @@ let isPaused = false;
 let activeSeconds = 0;
 let tabLeaves = 0;
 let hiddenAt = null;
+let savedLocation = null; // { lat: number, lon: number } or null
+let locationStatusMessage = "";
+let locationStatusIsError = false;
 let activeFilter = "all";
 let searchQuery = "";
 let lastLoggedScrollDepth = 0;
@@ -74,6 +78,23 @@ function loadState() {
 
   const savedLeaves = Number(sessionStorage.getItem(STORAGE_KEYS.tabLeaves));
   tabLeaves = Number.isFinite(savedLeaves) && savedLeaves >= 0 ? Math.floor(savedLeaves) : 0;
+
+  // Load saved coordinates (latitude & longitude only) if the user previously shared them
+  try {
+    const rawLocation = sessionStorage.getItem(STORAGE_KEYS.location);
+    const parsed = rawLocation ? JSON.parse(rawLocation) : null;
+    if (
+      parsed &&
+      Number.isFinite(parsed.lat) &&
+      Number.isFinite(parsed.lon)
+    ) {
+      savedLocation = { lat: parsed.lat, lon: parsed.lon };
+    } else {
+      savedLocation = null;
+    }
+  } catch {
+    savedLocation = null;
+  }
 }
 
 function saveState() {
@@ -82,6 +103,11 @@ function saveState() {
   sessionStorage.setItem(STORAGE_KEYS.isPaused, String(isPaused));
   sessionStorage.setItem(STORAGE_KEYS.activeSeconds, String(activeSeconds));
   sessionStorage.setItem(STORAGE_KEYS.tabLeaves, String(tabLeaves));
+  if (savedLocation) {
+    sessionStorage.setItem(STORAGE_KEYS.location, JSON.stringify(savedLocation));
+  } else {
+    sessionStorage.removeItem(STORAGE_KEYS.location);
+  }
 }
 
 // Get (or create) the session start timestamp stored in sessionStorage
@@ -289,7 +315,15 @@ function togglePauseTracking() {
 }
 
 function clearActivityLog() {
-  if (events.length === 0 && maxScrollDepth === 0 && activeSeconds === 0 && tabLeaves === 0) return;
+  if (
+    events.length === 0 &&
+    maxScrollDepth === 0 &&
+    activeSeconds === 0 &&
+    tabLeaves === 0 &&
+    !savedLocation
+  ) {
+    return;
+  }
 
   const confirmed = window.confirm("Clear all recorded activity for this tab?");
   if (!confirmed) return;
@@ -300,8 +334,12 @@ function clearActivityLog() {
   activeSeconds = 0;
   tabLeaves = 0;
   hiddenAt = null;
+  savedLocation = null;
+  locationStatusMessage = "";
+  locationStatusIsError = false;
   saveState();
   renderAll();
+  renderLocation();
 }
 
 // Safely wrap CSV values in quotes and escape any internal quotes
@@ -432,6 +470,112 @@ function renderVisitorDetails() {
   setText("detailLanguage", language);
 
   renderViewportSize();
+  renderLocation();
+}
+
+// ----------------- Opt-in Location (Latitude & Longitude Only) -----------------
+
+// Render coordinates (or "Not shared") on both Overview snapshot and Visitor Details.
+// No external geocoding or map service is ever called.
+function renderLocation() {
+  const snapEl = document.getElementById("snapLocation");
+  const detailEl = document.getElementById("detailLocation");
+  const allowBtn = document.getElementById("allowLocationBtn");
+  const clearBtn = document.getElementById("clearLocationBtn");
+  const msgEl = document.getElementById("locationMessage");
+
+  if (savedLocation) {
+    const lat = savedLocation.lat.toFixed(5);
+    const lon = savedLocation.lon.toFixed(5);
+    const coordsText = `${lat}, ${lon}`;
+    if (snapEl) {
+      snapEl.textContent = coordsText;
+      snapEl.classList.remove("muted");
+    }
+    if (detailEl) {
+      detailEl.textContent = `Lat ${lat}, Lon ${lon}`;
+    }
+    if (allowBtn) allowBtn.textContent = "Update Location";
+    if (clearBtn) clearBtn.hidden = false;
+  } else {
+    if (snapEl) {
+      snapEl.textContent = "Not shared";
+      snapEl.classList.add("muted");
+    }
+    if (detailEl) {
+      detailEl.textContent = "Not shared";
+    }
+    if (allowBtn) allowBtn.textContent = "Allow Location";
+    if (clearBtn) clearBtn.hidden = true;
+  }
+
+  if (msgEl) {
+    msgEl.textContent = locationStatusMessage;
+    msgEl.hidden = !locationStatusMessage;
+    msgEl.classList.toggle("is-error", locationStatusIsError);
+  }
+}
+
+// Request coordinates ONLY when the user clicks "Allow Location"
+function requestLocation() {
+  const allowBtn = document.getElementById("allowLocationBtn");
+
+  if (!("geolocation" in navigator)) {
+    locationStatusMessage = "Geolocation is not supported in this browser.";
+    locationStatusIsError = true;
+    renderLocation();
+    return;
+  }
+
+  if (allowBtn) allowBtn.disabled = true;
+  locationStatusMessage = "Waiting for browser permission...";
+  locationStatusIsError = false;
+  renderLocation();
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      savedLocation = {
+        lat: position.coords.latitude,
+        lon: position.coords.longitude
+      };
+      locationStatusMessage = "Saved in this browser tab only (no external service used).";
+      locationStatusIsError = false;
+      if (allowBtn) allowBtn.disabled = false;
+      saveState();
+      renderLocation();
+      recordEvent("page", "Location shared", "Latitude and longitude saved locally in this tab");
+    },
+    (error) => {
+      if (allowBtn) allowBtn.disabled = false;
+      let reason = "Could not get your location.";
+      if (error.code === error.PERMISSION_DENIED) {
+        reason = "Location permission was denied.";
+      } else if (error.code === error.POSITION_UNAVAILABLE) {
+        reason = "Location information is unavailable right now.";
+      } else if (error.code === error.TIMEOUT) {
+        reason = "Location request timed out. Please try again.";
+      }
+      locationStatusMessage = reason;
+      locationStatusIsError = true;
+      renderLocation();
+      recordEvent("page", "Location not shared", reason);
+    },
+    {
+      enableHighAccuracy: false,
+      timeout: 10000,
+      maximumAge: 60000
+    }
+  );
+}
+
+// Remove stored coordinates from this tab
+function clearLocation() {
+  savedLocation = null;
+  locationStatusMessage = "Location removed from this tab.";
+  locationStatusIsError = false;
+  saveState();
+  renderLocation();
+  recordEvent("page", "Location cleared", "Removed saved latitude and longitude");
 }
 
 // ----------------- Rendering -----------------
@@ -714,6 +858,12 @@ function init() {
   if (seeAllVisitorBtn) {
     seeAllVisitorBtn.addEventListener("click", () => switchView("visitor"));
   }
+
+  // Opt-in location buttons (Visitor Details view)
+  const allowLocationBtn = document.getElementById("allowLocationBtn");
+  const clearLocationBtn = document.getElementById("clearLocationBtn");
+  if (allowLocationBtn) allowLocationBtn.addEventListener("click", requestLocation);
+  if (clearLocationBtn) clearLocationBtn.addEventListener("click", clearLocation);
 
   // Global click, scroll, resize, and tab visibility trackers
   document.addEventListener("click", handleDocumentClick);

@@ -325,6 +325,40 @@ h2 {
   margin-top: 16px;
 }
 
+.btn-sm {
+  padding: 6px 11px;
+  font-size: 0.82rem;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.location-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.location-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.location-note {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.location-note.is-error {
+  color: #b45309;
+}
+
 .btn-icon {
   font-size: 0.78rem;
   letter-spacing: -0.05em;
@@ -825,5 +859,13 @@ h2 {
 
   .details-row dd {
     text-align: left;
+  }
+
+  .location-cell {
+    align-items: flex-start;
+  }
+
+  .location-actions {
+    justify-content: flex-start;
   }
 }
