@@ -14,7 +14,18 @@ A privacy-first visitor activity tracker built with plain **HTML**, **CSS**, and
 - [x] **Step 4:** Visitor details (screen size, browser, device, time zone)
 - [x] **Step 5:** Opt-in location (latitude & longitude only)
 - [x] **Step 6:** Activity timeline chart & most clicked list
-- [ ] **Step 7:** Light / dark theme (`feat/theme` branch)
+- [x] **Step 7:** Light / dark theme (`feat/theme` branch)
+
+## Features
+
+- **Page info:** Current URL, page title, and session start time.
+- **Events & clicks:** Tracks clicks, scroll depth milestones, and page lifecycle events in `sessionStorage`.
+- **Active time & status:** Counts time only while the tab is visible and shows Active / Away / Paused status + tab-leave count.
+- **Visitor details:** Screen size, live viewport size, browser, device/OS, time zone, and language.
+- **Opt-in location:** Requests coordinates only when the user clicks **Allow Location**; displays latitude & longitude only with zero external API calls.
+- **Timeline & insights:** 30-second stacked bar chart (with table view toggle) and **Most clicked** list.
+- **Activity log tools:** Filter pills, real-time search, Export CSV, Clear, and Pause/Resume tracking.
+- **Light / dark theme:** Saved in `localStorage` via the header toggle.
 
 ## Run locally
 

@@ -1,8 +1,11 @@
 // =====================================================================
-// ClickTrail — Step 6: Activity Timeline Chart & Most Clicked List
-// Everything stays in this browser tab using sessionStorage.
-// No backend or external services are used.
+// ClickTrail — Step 7: Light & Dark Theme (feat/theme branch)
+// Activity stays in this browser tab using sessionStorage.
+// Theme preference is saved in localStorage. No external services used.
 // =====================================================================
+
+// Key used in localStorage so your Light/Dark choice persists across tabs
+const THEME_STORAGE_KEY = "clicktrail_theme";
 
 // Keys used in sessionStorage (kept on refresh, cleared when tab closes)
 const STORAGE_KEYS = {
@@ -170,7 +173,9 @@ function describeClickTarget(target) {
   const button = target.closest("button");
   if (button) {
     const text = button.textContent.replace(/\s+/g, " ").trim();
-    return text ? `Button: ${text}` : "Button";
+    const ariaLabel = button.getAttribute("aria-label") || "";
+    const label = text || ariaLabel;
+    return label ? `Button: ${label}` : "Button";
   }
 
   const link = target.closest("a");
@@ -581,6 +586,45 @@ function clearLocation() {
   saveState();
   renderLocation();
   recordEvent("page", "Location cleared", "Removed saved latitude and longitude");
+}
+
+// ----------------- Light / Dark Theme -----------------
+
+// Read saved theme (or fall back to the visitor's system preference)
+function getPreferredTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  return prefersDark ? "dark" : "light";
+}
+
+// Apply the theme to <html> and update the toggle button labels
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+
+  const toggleBtn = document.getElementById("themeToggleBtn");
+  if (toggleBtn) {
+    const nextLabel = isDark ? "Switch to light theme" : "Switch to dark theme";
+    toggleBtn.setAttribute("aria-label", nextLabel);
+    toggleBtn.setAttribute("title", nextLabel);
+    toggleBtn.setAttribute("aria-pressed", String(isDark));
+  }
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const next = current === "dark" ? "light" : "dark";
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+  } catch {
+    // Ignore storage errors
+  }
+  applyTheme(next);
 }
 
 // ----------------- Rendering -----------------
@@ -1019,6 +1063,7 @@ function closeMobileSidebar() {
 // ----------------- Startup -----------------
 
 function init() {
+  applyTheme(getPreferredTheme());
   loadState();
   renderCurrentDate();
   renderPageInfo();
@@ -1039,6 +1084,12 @@ function init() {
   document.querySelectorAll(".nav-item").forEach((button) => {
     button.addEventListener("click", () => switchView(button.dataset.view));
   });
+
+  // Theme toggle button (light / dark mode)
+  const themeToggleBtn = document.getElementById("themeToggleBtn");
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", toggleTheme);
+  }
 
   // Pause / resume tracking button
   document.getElementById("pauseTrackingBtn").addEventListener("click", togglePauseTracking);
