@@ -1,5 +1,5 @@
 // =====================================================================
-// ClickTrail — Step 5: Opt-in Location (Latitude & Longitude Only)
+// ClickTrail — Step 6: Activity Timeline Chart & Most Clicked List
 // Everything stays in this browser tab using sessionStorage.
 // No backend or external services are used.
 // =====================================================================
@@ -51,6 +51,11 @@ let locationStatusIsError = false;
 let activeFilter = "all";
 let searchQuery = "";
 let lastLoggedScrollDepth = 0;
+let showTimelineAsTable = false;
+
+// Group events into 30-second buckets on the Activity Timeline
+const TIMELINE_BUCKET_MS = 30 * 1000;
+const MAX_TIMELINE_BUCKETS = 12;
 
 // ----------------- Storage Helpers -----------------
 
@@ -758,6 +763,220 @@ function renderAll() {
   renderSummary();
   renderRecentActivity();
   renderFullLog();
+  renderTimeline();
+  renderMostClicked();
+}
+
+// ----------------- Activity Timeline & Most Clicked -----------------
+
+// Build 30-second buckets spanning from the oldest event to the newest event
+function buildTimelineBuckets() {
+  if (events.length === 0) return [];
+
+  const timestamps = events.map((e) => new Date(e.timestamp).getTime());
+  const newestMs = Math.max(...timestamps);
+  const oldestMs = Math.min(...timestamps);
+
+  // Align bucket edges to clean 30-second boundaries
+  const endBucketStart = Math.floor(newestMs / TIMELINE_BUCKET_MS) * TIMELINE_BUCKET_MS;
+  const earliestBucketStart = Math.floor(oldestMs / TIMELINE_BUCKET_MS) * TIMELINE_BUCKET_MS;
+
+  // Keep at most MAX_TIMELINE_BUCKETS recent buckets so the chart stays readable
+  const windowStart = Math.max(
+    earliestBucketStart,
+    endBucketStart - (MAX_TIMELINE_BUCKETS - 1) * TIMELINE_BUCKET_MS
+  );
+
+  const buckets = [];
+  for (let start = windowStart; start <= endBucketStart; start += TIMELINE_BUCKET_MS) {
+    buckets.push({
+      startMs: start,
+      label: formatTime(new Date(start).toISOString()),
+      click: 0,
+      scroll: 0,
+      page: 0,
+      total: 0
+    });
+  }
+
+  // Place each event into its matching 30-second bucket
+  events.forEach((event) => {
+    const ms = new Date(event.timestamp).getTime();
+    if (ms < windowStart || ms > endBucketStart + TIMELINE_BUCKET_MS) return;
+
+    const index = Math.floor((ms - windowStart) / TIMELINE_BUCKET_MS);
+    const bucket = buckets[index];
+    if (!bucket) return;
+
+    if (event.type === "click" || event.type === "scroll" || event.type === "page") {
+      bucket[event.type] += 1;
+      bucket.total += 1;
+    }
+  });
+
+  return buckets;
+}
+
+function renderTimeline() {
+  const subtitleEl = document.getElementById("timelineSubtitle");
+  const legendEl = document.getElementById("timelineLegend");
+  const chartWrap = document.getElementById("timelineChartWrap");
+  const yAxisEl = document.getElementById("timelineYAxis");
+  const barsEl = document.getElementById("timelineBars");
+  const xLabelsEl = document.getElementById("timelineXLabels");
+  const tableWrap = document.getElementById("timelineTableWrap");
+  const tableBody = document.getElementById("timelineTableBody");
+  const emptyEl = document.getElementById("timelineEmptyState");
+  const toggleBtn = document.getElementById("toggleTimelineViewBtn");
+
+  if (!chartWrap || !barsEl || !tableWrap || !tableBody) return;
+
+  const buckets = buildTimelineBuckets();
+  const hasData = buckets.length > 0;
+
+  if (toggleBtn) {
+    toggleBtn.textContent = showTimelineAsTable ? "Show as chart" : "Show as table";
+    toggleBtn.setAttribute("aria-pressed", String(showTimelineAsTable));
+  }
+
+  if (!hasData) {
+    if (subtitleEl) subtitleEl.textContent = "Events per 30 seconds.";
+    if (legendEl) legendEl.hidden = true;
+    chartWrap.hidden = true;
+    tableWrap.hidden = true;
+    if (emptyEl) emptyEl.hidden = false;
+    return;
+  }
+
+  if (emptyEl) emptyEl.hidden = true;
+  if (subtitleEl) subtitleEl.textContent = `Events per 30 seconds, since ${buckets[0].label}`;
+  if (legendEl) legendEl.hidden = showTimelineAsTable;
+  chartWrap.hidden = showTimelineAsTable;
+  tableWrap.hidden = !showTimelineAsTable;
+
+  // Render stacked bar chart
+  const maxTotal = Math.max(1, ...buckets.map((b) => b.total));
+  const midLabel = maxTotal > 1 ? Math.ceil(maxTotal / 2) : "";
+
+  yAxisEl.innerHTML = "";
+  [maxTotal, midLabel, 0].forEach((tick) => {
+    const span = document.createElement("span");
+    span.textContent = String(tick);
+    yAxisEl.appendChild(span);
+  });
+
+  barsEl.innerHTML = "";
+  buckets.forEach((bucket) => {
+    const col = document.createElement("div");
+    col.className = "timeline-col";
+
+    if (bucket.total > 0) {
+      const stack = document.createElement("div");
+      stack.className = "timeline-stack";
+      const heightPct = (bucket.total / maxTotal) * 100;
+      stack.style.height = `${heightPct}%`;
+      stack.title = `${bucket.label} — Clicks: ${bucket.click}, Scrolls: ${bucket.scroll}, Page: ${bucket.page}`;
+
+      // Add segments in bottom-to-top order (column-reverse): Clicks, Scrolls, Page
+      ["click", "scroll", "page"].forEach((type) => {
+        if (bucket[type] === 0) return;
+        const seg = document.createElement("div");
+        seg.className = `timeline-seg seg-${type}`;
+        seg.style.height = `${(bucket[type] / bucket.total) * 100}%`;
+        stack.appendChild(seg);
+      });
+
+      col.appendChild(stack);
+    }
+
+    barsEl.appendChild(col);
+  });
+
+  // Show up to 4 evenly spaced time labels along the X-axis so they never overlap
+  xLabelsEl.innerHTML = "";
+  const labelIndices = new Set([0, buckets.length - 1]);
+  if (buckets.length >= 4) {
+    labelIndices.add(Math.floor((buckets.length - 1) / 3));
+    labelIndices.add(Math.floor(((buckets.length - 1) * 2) / 3));
+  }
+  Array.from(labelIndices)
+    .sort((a, b) => a - b)
+    .forEach((idx) => {
+      const span = document.createElement("span");
+      span.textContent = buckets[idx].label;
+      xLabelsEl.appendChild(span);
+    });
+
+  // Render table view (newest bucket first)
+  tableBody.innerHTML = "";
+  [...buckets].reverse().forEach((bucket) => {
+    const tr = document.createElement("tr");
+
+    const cells = [bucket.label, bucket.click, bucket.scroll, bucket.page, bucket.total];
+    cells.forEach((val) => {
+      const td = document.createElement("td");
+      td.textContent = String(val);
+      tr.appendChild(td);
+    });
+
+    tableBody.appendChild(tr);
+  });
+}
+
+function renderMostClicked() {
+  const listEl = document.getElementById("mostClickedList");
+  const emptyEl = document.getElementById("mostClickedEmptyState");
+  if (!listEl || !emptyEl) return;
+
+  // Count how many times each element label was clicked
+  const counts = new Map();
+  events.forEach((event) => {
+    if (event.type !== "click") return;
+    const label = event.detail || "Page area";
+    counts.set(label, (counts.get(label) || 0) + 1);
+  });
+
+  const sorted = Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6);
+
+  listEl.innerHTML = "";
+  if (sorted.length === 0) {
+    emptyEl.hidden = false;
+    return;
+  }
+
+  emptyEl.hidden = true;
+  const topCount = sorted[0][1];
+
+  sorted.forEach(([label, count]) => {
+    const li = document.createElement("li");
+    li.className = "most-clicked-item";
+
+    const row = document.createElement("div");
+    row.className = "most-clicked-row";
+
+    const labelSpan = document.createElement("span");
+    labelSpan.className = "most-clicked-label";
+    labelSpan.textContent = label;
+    labelSpan.title = label;
+
+    const countSpan = document.createElement("span");
+    countSpan.className = "most-clicked-count";
+    countSpan.textContent = String(count);
+
+    row.append(labelSpan, countSpan);
+
+    const track = document.createElement("div");
+    track.className = "most-clicked-bar-track";
+    const fill = document.createElement("div");
+    fill.className = "most-clicked-bar-fill";
+    fill.style.width = `${(count / topCount) * 100}%`;
+    track.appendChild(fill);
+
+    li.append(row, track);
+    listEl.appendChild(li);
+  });
 }
 
 // ----------------- Navigation -----------------
@@ -857,6 +1076,15 @@ function init() {
   const seeAllVisitorBtn = document.getElementById("seeAllVisitorBtn");
   if (seeAllVisitorBtn) {
     seeAllVisitorBtn.addEventListener("click", () => switchView("visitor"));
+  }
+
+  // Toggle between visual timeline chart and table view
+  const toggleTimelineViewBtn = document.getElementById("toggleTimelineViewBtn");
+  if (toggleTimelineViewBtn) {
+    toggleTimelineViewBtn.addEventListener("click", () => {
+      showTimelineAsTable = !showTimelineAsTable;
+      renderTimeline();
+    });
   }
 
   // Opt-in location buttons (Visitor Details view)

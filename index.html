@@ -227,15 +227,63 @@
             </div>
           </div>
 
-          <!-- Placeholders for upcoming Overview panels (Step 6) -->
+          <!-- Activity Timeline & Most Clicked Cards -->
           <div class="two-col-grid">
-            <div class="card placeholder-card" data-track-label="Activity timeline card">
-              <h2>Activity timeline</h2>
-              <p class="muted">Stacked chart of clicks, scrolls, and page events (Step 6).</p>
+            <div class="card" data-track-label="Activity timeline card">
+              <div class="card-header">
+                <div>
+                  <h2>Activity timeline</h2>
+                  <p class="muted" id="timelineSubtitle">Events per 30 seconds.</p>
+                </div>
+                <button class="btn btn-outline btn-sm" id="toggleTimelineViewBtn" type="button" aria-pressed="false">
+                  Show as table
+                </button>
+              </div>
+
+              <div class="chart-legend" id="timelineLegend" aria-hidden="true">
+                <span class="legend-item"><span class="legend-swatch swatch-click"></span>Clicks</span>
+                <span class="legend-item"><span class="legend-swatch swatch-scroll"></span>Scrolls</span>
+                <span class="legend-item"><span class="legend-swatch swatch-page"></span>Page events</span>
+              </div>
+
+              <!-- Visual stacked bar chart -->
+              <div class="timeline-chart-wrap" id="timelineChartWrap">
+                <div class="timeline-y-axis" id="timelineYAxis" aria-hidden="true"></div>
+                <div class="timeline-bars-area">
+                  <div class="timeline-bars" id="timelineBars" role="img" aria-label="Activity timeline stacked bar chart"></div>
+                  <div class="timeline-x-labels" id="timelineXLabels" aria-hidden="true"></div>
+                </div>
+              </div>
+
+              <!-- Accessible table view (toggled by "Show as table") -->
+              <div class="table-wrap" id="timelineTableWrap" hidden>
+                <table class="event-table timeline-table">
+                  <thead>
+                    <tr>
+                      <th>Time bucket</th>
+                      <th>Clicks</th>
+                      <th>Scrolls</th>
+                      <th>Page events</th>
+                      <th>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="timelineTableBody"></tbody>
+                </table>
+              </div>
+
+              <p class="empty-state" id="timelineEmptyState" hidden>No events recorded yet. Click or scroll to populate the timeline.</p>
             </div>
-            <div class="card placeholder-card" data-track-label="Most clicked card">
-              <h2>Most clicked</h2>
-              <p class="muted">Top elements clicked during this session (Step 6).</p>
+
+            <div class="card" data-track-label="Most clicked card">
+              <div class="card-header">
+                <div>
+                  <h2>Most clicked</h2>
+                  <p class="muted">Where clicks land most on this page.</p>
+                </div>
+              </div>
+
+              <ul class="most-clicked-list" id="mostClickedList"></ul>
+              <p class="empty-state" id="mostClickedEmptyState" hidden>No clicks recorded yet.</p>
             </div>
           </div>
 

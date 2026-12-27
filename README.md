@@ -13,7 +13,7 @@ A privacy-first visitor activity tracker built with plain **HTML**, **CSS**, and
 - [x] **Step 3:** Active time on page & tab visibility status
 - [x] **Step 4:** Visitor details (screen size, browser, device, time zone)
 - [x] **Step 5:** Opt-in location (latitude & longitude only)
-- [ ] **Step 6:** Activity timeline chart & most clicked list
+- [x] **Step 6:** Activity timeline chart & most clicked list
 - [ ] **Step 7:** Light / dark theme (`feat/theme` branch)
 
 ## Run locally
