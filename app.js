@@ -48,6 +48,7 @@ let isPaused = false;
 let activeSeconds = 0;
 let tabLeaves = 0;
 let hiddenAt = null;
+let isUnloading = false;
 let savedLocation = null; // { lat: number, lon: number } or null
 let locationStatusMessage = "";
 let locationStatusIsError = false;
@@ -172,7 +173,11 @@ function describeClickTarget(target) {
   // Check if the click happened inside a button or link
   const button = target.closest("button");
   if (button) {
-    const text = button.textContent.replace(/\s+/g, " ").trim();
+    // Clone the button and strip any count badge (e.g. sidebar event count)
+    // so logs say "Button: Activity Log" instead of "Button: Activity Log 2"
+    const clone = button.cloneNode(true);
+    clone.querySelectorAll(".nav-badge").forEach((badge) => badge.remove());
+    const text = clone.textContent.replace(/\s+/g, " ").trim();
     const ariaLabel = button.getAttribute("aria-label") || "";
     const label = text || ariaLabel;
     return label ? `Button: ${label}` : "Button";
@@ -289,6 +294,8 @@ function handleActiveTimerTick() {
 
 // React when the user switches to another tab/app or comes back
 function handleVisibilityChange() {
+  if (isUnloading) return;
+
   if (document.visibilityState === "hidden") {
     hiddenAt = Date.now();
     if (!isPaused) {
@@ -1143,6 +1150,14 @@ function init() {
   const clearLocationBtn = document.getElementById("clearLocationBtn");
   if (allowLocationBtn) allowLocationBtn.addEventListener("click", requestLocation);
   if (clearLocationBtn) clearLocationBtn.addEventListener("click", clearLocation);
+
+  // Ignore visibilitychange triggered while the page is refreshing/unloading
+  window.addEventListener("pagehide", () => {
+    isUnloading = true;
+  });
+  window.addEventListener("pageshow", () => {
+    isUnloading = false;
+  });
 
   // Global click, scroll, resize, and tab visibility trackers
   document.addEventListener("click", handleDocumentClick);
