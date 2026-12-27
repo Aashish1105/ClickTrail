@@ -57,6 +57,10 @@ let searchQuery = "";
 let lastLoggedScrollDepth = 0;
 let showTimelineAsTable = false;
 
+// Track newly recorded event IDs so only new rows fade in on each table
+const pendingNewRecentIds = new Set();
+const pendingNewLogIds = new Set();
+
 // Group events into 30-second buckets on the Activity Timeline
 const TIMELINE_BUCKET_MS = 30 * 1000;
 const MAX_TIMELINE_BUCKETS = 12;
@@ -213,13 +217,17 @@ function recordEvent(type, name, detail, options = {}) {
   const { force = false } = options;
   if (isPaused && !force) return;
 
-  events.unshift({
+  const newEvent = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     type,
     name,
     detail,
     timestamp: new Date().toISOString()
-  });
+  };
+
+  events.unshift(newEvent);
+  pendingNewRecentIds.add(newEvent.id);
+  pendingNewLogIds.add(newEvent.id);
 
   // Keep the list capped at 500 events so sessionStorage stays fast and small
   if (events.length > 500) {
@@ -354,6 +362,8 @@ function clearActivityLog() {
   savedLocation = null;
   locationStatusMessage = "";
   locationStatusIsError = false;
+  pendingNewRecentIds.clear();
+  pendingNewLogIds.clear();
   saveState();
   renderAll();
   renderLocation();
@@ -780,13 +790,49 @@ function buildEventRow(item) {
   return tr;
 }
 
+// Update a table body in place so existing rows stay untouched and only new rows fade in
+function reconcileEventTable(tbody, items, pendingNewIds) {
+  const existingRows = new Map();
+  Array.from(tbody.children).forEach((row) => {
+    if (row.dataset.eventId) {
+      existingRows.set(row.dataset.eventId, row);
+    }
+  });
+
+  const keepIds = new Set();
+  items.forEach((item, index) => {
+    keepIds.add(item.id);
+    let tr = existingRows.get(item.id);
+
+    if (!tr) {
+      tr = buildEventRow(item);
+      tr.dataset.eventId = item.id;
+      if (pendingNewIds.has(item.id)) {
+        tr.classList.add("row-new");
+      }
+    }
+
+    pendingNewIds.delete(item.id);
+
+    if (tbody.children[index] !== tr) {
+      tbody.insertBefore(tr, tbody.children[index] || null);
+    }
+  });
+
+  // Remove rows that are no longer in the top 8 or no longer match filters/search
+  existingRows.forEach((row, id) => {
+    if (!keepIds.has(id)) {
+      row.remove();
+    }
+  });
+}
+
 function renderRecentActivity() {
   const tbody = document.getElementById("recentActivityBody");
   const emptyEl = document.getElementById("recentEmptyState");
   const latest = events.slice(0, 8);
 
-  tbody.innerHTML = "";
-  latest.forEach((item) => tbody.appendChild(buildEventRow(item)));
+  reconcileEventTable(tbody, latest, pendingNewRecentIds);
   emptyEl.hidden = latest.length > 0;
 }
 
@@ -804,8 +850,7 @@ function renderFullLog() {
     return haystack.includes(query);
   });
 
-  tbody.innerHTML = "";
-  filtered.forEach((item) => tbody.appendChild(buildEventRow(item)));
+  reconcileEventTable(tbody, filtered, pendingNewLogIds);
   emptyEl.hidden = filtered.length > 0;
 }
 
@@ -895,6 +940,9 @@ function renderTimeline() {
     if (legendEl) legendEl.hidden = true;
     chartWrap.hidden = true;
     tableWrap.hidden = true;
+    barsEl.innerHTML = "";
+    xLabelsEl.innerHTML = "";
+    tableBody.innerHTML = "";
     if (emptyEl) emptyEl.hidden = false;
     return;
   }
@@ -905,7 +953,7 @@ function renderTimeline() {
   chartWrap.hidden = showTimelineAsTable;
   tableWrap.hidden = !showTimelineAsTable;
 
-  // Render stacked bar chart
+  // Render stacked bar chart in place so only new/changed bars animate
   const maxTotal = Math.max(1, ...buckets.map((b) => b.total));
   const midLabel = maxTotal > 1 ? Math.ceil(maxTotal / 2) : "";
 
@@ -916,31 +964,87 @@ function renderTimeline() {
     yAxisEl.appendChild(span);
   });
 
-  barsEl.innerHTML = "";
-  buckets.forEach((bucket) => {
-    const col = document.createElement("div");
-    col.className = "timeline-col";
+  const existingCols = new Map();
+  Array.from(barsEl.children).forEach((col) => {
+    if (col.dataset.bucketKey) {
+      existingCols.set(col.dataset.bucketKey, col);
+    }
+  });
 
-    if (bucket.total > 0) {
-      const stack = document.createElement("div");
-      stack.className = "timeline-stack";
-      const heightPct = (bucket.total / maxTotal) * 100;
-      stack.style.height = `${heightPct}%`;
-      stack.title = `${bucket.label} — Clicks: ${bucket.click}, Scrolls: ${bucket.scroll}, Page: ${bucket.page}`;
+  const keepKeys = new Set();
+  buckets.forEach((bucket, index) => {
+    const key = String(bucket.startMs);
+    keepKeys.add(key);
 
-      // Add segments in bottom-to-top order (column-reverse): Clicks, Scrolls, Page
-      ["click", "scroll", "page"].forEach((type) => {
-        if (bucket[type] === 0) return;
-        const seg = document.createElement("div");
-        seg.className = `timeline-seg seg-${type}`;
-        seg.style.height = `${(bucket[type] / bucket.total) * 100}%`;
-        stack.appendChild(seg);
-      });
-
-      col.appendChild(stack);
+    let col = existingCols.get(key);
+    if (!col) {
+      col = document.createElement("div");
+      col.className = "timeline-col";
+      col.dataset.bucketKey = key;
     }
 
-    barsEl.appendChild(col);
+    if (bucket.total > 0) {
+      const targetHeightPct = (bucket.total / maxTotal) * 100;
+      let stack = col.querySelector(".timeline-stack");
+      const isNewStack = !stack;
+
+      if (isNewStack) {
+        stack = document.createElement("div");
+        stack.className = "timeline-stack";
+        stack.style.height = "0%";
+        col.appendChild(stack);
+      }
+
+      stack.title = `${bucket.label} — Clicks: ${bucket.click}, Scrolls: ${bucket.scroll}, Page: ${bucket.page}`;
+
+      // Keep segments in bottom-to-top order (column-reverse): Clicks, Scrolls, Page
+      let segIndex = 0;
+      ["click", "scroll", "page"].forEach((type) => {
+        let seg = stack.querySelector(`[data-seg-type="${type}"]`);
+        if (bucket[type] === 0) {
+          if (seg) seg.remove();
+          return;
+        }
+        const segPct = `${(bucket[type] / bucket.total) * 100}%`;
+        if (!seg) {
+          seg = document.createElement("div");
+          seg.className = `timeline-seg seg-${type}`;
+          seg.dataset.segType = type;
+          seg.style.height = segPct;
+        } else if (seg.style.height !== segPct) {
+          seg.style.height = segPct;
+        }
+        if (stack.children[segIndex] !== seg) {
+          stack.insertBefore(seg, stack.children[segIndex] || null);
+        }
+        segIndex += 1;
+      });
+
+      if (isNewStack) {
+        // Double rAF guarantees the browser paints 0% before transitioning up
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            stack.style.height = `${targetHeightPct}%`;
+          });
+        });
+      } else {
+        const nextHeight = `${targetHeightPct}%`;
+        if (stack.style.height !== nextHeight) {
+          stack.style.height = nextHeight;
+        }
+      }
+    }
+
+    if (barsEl.children[index] !== col) {
+      barsEl.insertBefore(col, barsEl.children[index] || null);
+    }
+  });
+
+  // Remove columns that fell outside the recent 12-bucket window
+  existingCols.forEach((col, key) => {
+    if (!keepKeys.has(key)) {
+      col.remove();
+    }
   });
 
   // Show up to 4 evenly spaced time labels along the X-axis so they never overlap
@@ -991,8 +1095,8 @@ function renderMostClicked() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6);
 
-  listEl.innerHTML = "";
   if (sorted.length === 0) {
+    listEl.innerHTML = "";
     emptyEl.hidden = false;
     return;
   }
@@ -1000,33 +1104,74 @@ function renderMostClicked() {
   emptyEl.hidden = true;
   const topCount = sorted[0][1];
 
-  sorted.forEach(([label, count]) => {
-    const li = document.createElement("li");
-    li.className = "most-clicked-item";
+  // Update items in place so unchanged bars stay still and only new/changed bars animate
+  const existingItems = new Map();
+  Array.from(listEl.children).forEach((li) => {
+    if (li.dataset.label) {
+      existingItems.set(li.dataset.label, li);
+    }
+  });
 
-    const row = document.createElement("div");
-    row.className = "most-clicked-row";
+  const keepLabels = new Set();
+  sorted.forEach(([label, count], index) => {
+    keepLabels.add(label);
+    const targetWidth = `${(count / topCount) * 100}%`;
+    let li = existingItems.get(label);
 
-    const labelSpan = document.createElement("span");
-    labelSpan.className = "most-clicked-label";
-    labelSpan.textContent = label;
-    labelSpan.title = label;
+    if (!li) {
+      li = document.createElement("li");
+      li.className = "most-clicked-item";
+      li.dataset.label = label;
 
-    const countSpan = document.createElement("span");
-    countSpan.className = "most-clicked-count";
-    countSpan.textContent = String(count);
+      const row = document.createElement("div");
+      row.className = "most-clicked-row";
 
-    row.append(labelSpan, countSpan);
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "most-clicked-label";
+      labelSpan.textContent = label;
+      labelSpan.title = label;
 
-    const track = document.createElement("div");
-    track.className = "most-clicked-bar-track";
-    const fill = document.createElement("div");
-    fill.className = "most-clicked-bar-fill";
-    fill.style.width = `${(count / topCount) * 100}%`;
-    track.appendChild(fill);
+      const countSpan = document.createElement("span");
+      countSpan.className = "most-clicked-count";
+      countSpan.textContent = String(count);
 
-    li.append(row, track);
-    listEl.appendChild(li);
+      row.append(labelSpan, countSpan);
+
+      const track = document.createElement("div");
+      track.className = "most-clicked-bar-track";
+      const fill = document.createElement("div");
+      fill.className = "most-clicked-bar-fill";
+      fill.style.width = "0%";
+      track.appendChild(fill);
+
+      li.append(row, track);
+      // Double rAF guarantees the browser paints 0% before sliding to targetWidth
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          fill.style.width = targetWidth;
+        });
+      });
+    } else {
+      const countSpan = li.querySelector(".most-clicked-count");
+      const fill = li.querySelector(".most-clicked-bar-fill");
+      if (countSpan && countSpan.textContent !== String(count)) {
+        countSpan.textContent = String(count);
+      }
+      if (fill && fill.style.width !== targetWidth) {
+        fill.style.width = targetWidth;
+      }
+    }
+
+    if (listEl.children[index] !== li) {
+      listEl.insertBefore(li, listEl.children[index] || null);
+    }
+  });
+
+  // Remove items that fell out of the top 6
+  existingItems.forEach((li, label) => {
+    if (!keepLabels.has(label)) {
+      li.remove();
+    }
   });
 }
 

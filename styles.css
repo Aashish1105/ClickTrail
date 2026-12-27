@@ -38,8 +38,10 @@
   --error-text: #b45309;
   --muted-dot: #9cb0ae;
   --chart-grid: rgba(15, 61, 62, 0.06);
+  --green-pulse: rgba(5, 150, 105, 0.45);
 
   --shadow-sm: 0 1px 2px rgba(15, 61, 62, 0.05);
+  --shadow-hover: 0 8px 20px rgba(15, 61, 62, 0.09);
   --radius: 14px;
   --sidebar-width: 248px;
 }
@@ -78,8 +80,10 @@
   --error-text: #fcd34d;
   --muted-dot: #6b8583;
   --chart-grid: rgba(255, 255, 255, 0.07);
+  --green-pulse: rgba(52, 211, 153, 0.45);
 
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-hover: 0 10px 24px rgba(0, 0, 0, 0.42);
 }
 
 /* Basic reset so spacing behaves consistently in every browser */
@@ -323,6 +327,10 @@ h2 {
   gap: 18px;
 }
 
+.view-section.active {
+  animation: viewEnter 0.28s ease-out;
+}
+
 .view-section[hidden] {
   display: none;
 }
@@ -414,6 +422,8 @@ h2 {
   border: 1px solid var(--border);
   background-color: var(--surface);
   color: var(--text-main);
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -426,17 +436,30 @@ h2 {
   background-color: var(--surface-subtle);
 }
 
-/* Show moon icon in light mode and sun icon in dark mode */
+/* Smooth cross-fade & rotate between moon and sun icons */
+.icon-btn svg {
+  position: absolute;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.icon-btn .icon-moon {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
 .icon-btn .icon-sun {
-  display: none;
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.7);
 }
 
 [data-theme="dark"] .icon-btn .icon-moon {
-  display: none;
+  opacity: 0;
+  transform: rotate(90deg) scale(0.7);
 }
 
 [data-theme="dark"] .icon-btn .icon-sun {
-  display: block;
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
 }
 
 .btn-icon {
@@ -457,6 +480,40 @@ h2 {
   border-radius: var(--radius);
   padding: 22px;
   box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+/* Gentle card entrance when a view loads or becomes active */
+.view-section.active > .card,
+.view-section.active .kpi-card,
+.view-section.active .two-col-grid > .card {
+  animation: cardEnter 0.34s ease-out backwards;
+}
+
+.view-section.active .kpi-card:nth-child(2) {
+  animation-delay: 0.04s;
+}
+
+.view-section.active .kpi-card:nth-child(3) {
+  animation-delay: 0.08s;
+}
+
+.view-section.active .kpi-card:nth-child(4) {
+  animation-delay: 0.12s;
+}
+
+.view-section.active > .card:nth-of-type(2),
+.view-section.active > .two-col-grid:nth-of-type(1) > .card {
+  animation-delay: 0.08s;
+}
+
+.view-section.active > .two-col-grid:nth-of-type(2) > .card {
+  animation-delay: 0.12s;
 }
 
 .card-header {
@@ -568,6 +625,7 @@ h2 {
 
 .status-dot.is-active {
   background-color: var(--green);
+  animation: activePulse 2.2s ease-out infinite;
 }
 
 .status-dot.is-away {
@@ -599,7 +657,7 @@ h2 {
   height: 100%;
   background-color: var(--amber);
   border-radius: 999px;
-  transition: width 0.2s ease;
+  transition: width 0.35s ease-out;
 }
 
 .two-col-grid {
@@ -783,7 +841,7 @@ h2 {
   flex-direction: column-reverse;
   border-radius: 5px 5px 0 0;
   overflow: hidden;
-  transition: opacity 0.15s ease;
+  transition: height 0.35s ease-out, opacity 0.15s ease;
 }
 
 .timeline-stack:hover {
@@ -793,6 +851,7 @@ h2 {
 .timeline-seg {
   width: 100%;
   min-height: 3px;
+  transition: height 0.35s ease-out;
 }
 
 .seg-click {
@@ -875,6 +934,7 @@ h2 {
   height: 100%;
   border-radius: 999px;
   background-color: var(--accent);
+  transition: width 0.35s ease-out;
 }
 
 /* ================= Activity Log Toolbar ================= */
@@ -1142,5 +1202,70 @@ h2 {
 
   .location-actions {
     justify-content: flex-start;
+  }
+}
+
+/* ================= Keyframe Animations ================= */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rowFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes activePulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--green-pulse);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(5, 150, 105, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(5, 150, 105, 0);
+  }
+}
+
+.row-new {
+  animation: rowFadeIn 0.32s ease-out;
+}
+
+/* Respect user preference for reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .card:hover {
+    transform: none;
   }
 }
